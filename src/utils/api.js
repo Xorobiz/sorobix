@@ -1,103 +1,67 @@
 import Axios from "axios";
 
-export default class Api {
-  backendURL = "https://backend.sorobix.xyz";
+const backendURL = process.env.REACT_APP_BACKEND_URL || "https://backend.sorobix.xyz";
 
+const unexpectedError = {
+  status: false,
+  message: "Unexpected error! Please try again.",
+};
+
+function normalizeError(err) {
+  if (!err.response) {
+    return unexpectedError;
+  }
+  if (err.response.status === 500 || err.response.status === 401) {
+    return unexpectedError;
+  }
+  return err.response.data || unexpectedError;
+}
+
+export default class Api {
   async generateKey() {
     try {
-      const resp = await Axios({
-        method: "post",
-        url: this.backendURL + `/api/account`,
-        data: { username: "sorobix" },
+      const resp = await Axios.post(`${backendURL}/api/account`, {
+        username: "sorobix",
       });
       return resp.data;
     } catch (err) {
-      if (!err.response) {
-        return "err";
-      }
-      if (err.response.status === 500 || err.response.status === 401) {
-        return "err";
-      }
-      return err.response.data;
+      return normalizeError(err);
     }
   }
+
   async formatCode(data) {
     try {
-      const resp = await Axios({
-        method: "post",
-        url: this.backendURL + `/formatter`,
-        data,
-      });
-      console.log(resp);
+      const resp = await Axios.post(`${backendURL}/formatter`, data);
       return resp;
     } catch (err) {
-      return err.response;
+      return err.response || { status: 0, data: unexpectedError };
     }
   }
 
   async deployContract(data) {
     try {
-      const resp = await Axios({
-        method: "post",
-        url: this.backendURL + `/api/deploy`,
-        data,
-      });
+      const resp = await Axios.post(`${backendURL}/api/deploy`, data);
       return resp.data;
     } catch (err) {
-      const errorMessage = {
-        status: false,
-        message: "Unexpected error! Please try again.",
-      };
-
-      if (!err.response) {
-        return errorMessage;
-      }
-      if (err.response.status === 500 || err.response.status === 401) {
-        return errorMessage;
-      }
-      return err.response.data;
+      return normalizeError(err);
     }
   }
+
   async compileContract(data) {
     try {
-      const resp = await Axios({
-        method: "post",
-        url: this.backendURL + `/api/compile`,
-        data,
-      });
+      const resp = await Axios.post(`${backendURL}/api/compile`, data);
       return resp.data;
     } catch (err) {
-      const errorMessage = {
-        status: false,
-        message: "Unexpected error! Please try again.",
-      };
-      if (!err.response) {
-        return errorMessage;
-      }
-      if (err.response.status === 500 || err.response.status === 401) {
-        return errorMessage;
-      }
-      console.log(err.response);
-      return err.response.data;
+      return normalizeError(err);
     }
   }
 
   async invokeContract(data) {
     try {
-      const resp = await Axios({
-        method: "post",
-        url: this.backendURL + `/api/invoke`,
-        data,
-      });
+      const resp = await Axios.post(`${backendURL}/api/invoke`, data);
       return resp.data;
     } catch (err) {
-      if (!err.response) {
-        return "err";
-      }
-      if (err.response.status === 500 || err.response.status === 401) {
-        return "err";
-      }
-      return err.response.data;
+      return normalizeError(err);
     }
   }
 }
