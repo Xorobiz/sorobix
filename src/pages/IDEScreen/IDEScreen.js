@@ -2,23 +2,21 @@ import React, { useEffect, useRef, useState } from "react";
 import "./IDEScreen.scss";
 import CodeMirror from "@uiw/react-codemirror";
 import { rust } from "@codemirror/lang-rust";
-import Acc1 from "../../assets/account1pfp.svg";
 import plus from "../../assets/plus.svg";
 import Api from "../../utils/api";
-import { useSnackbar } from "notistack";
 import Sorobix from "../../assets/Sorobix_Logo.svg";
 import Loader from "../../components/Loader/Loader";
 import DropDown from "./DropDown/DropDown";
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import ReactMarkdown from "react-markdown";
-import useWebSocket, { ReadyState } from "react-use-websocket";
+import useWebSocket from "react-use-websocket";
 import { langs } from "@uiw/codemirror-extensions-langs";
 
 export default function IDEScreen() {
   const [accountID, setAccountID] = useState(0);
   const [functionKeys, setFunctionKeys] = useState(["", "", ""]);
-  const [functionValues, setFunctionValues] = useState(["", "", "", ""]);
+  const [functionValues, setFunctionValues] = useState(["", "", ""]);
   const [funcState, setFuncState] = useState("about");
   const [contractAddress, setContractAddress] = useState("");
   const [functionName, setFunctionName] = useState("");
@@ -34,10 +32,10 @@ crate-type = ["cdylib"]
 testutils = ["soroban-sdk/testutils"]
 
 [dependencies]
-soroban-sdk = "20.0.0-rc2"
+soroban-sdk = "20.0.0-rc4"
 
-[dev_dependencies]
-soroban-sdk = { version = "20.0.0-rc2", features = ["testutils"] }
+[dev-dependencies]
+soroban-sdk = { version = "20.0.0-rc4", features = ["testutils"] }
 
 [profile.release]
 opt-level = "z"
@@ -60,10 +58,10 @@ Welcome to Sorobix IDE, where you can write/deploy and invoke contracts on the S
 
 ### Import or Generate G/S Keys
 
-Inorder to deploy or invoke contracts, you will need G/S keys, or a wallet. However if you do not have a G/S key, you can generate one automatically!
+In order to deploy or invoke contracts, you need G/S keys, or a wallet. If you do not have a G/S key, you can generate one automatically.
 
 1. On the bottom left panel, you can add your own G/S keys in the Input Field
-2. Incase, you do not have a G/S Key pair, you can generate one using the \`Generate G/S Keys\` button and the Key Pair will be auto-filled!
+2. If you do not have a G/S key pair, generate one with the \`Generate G/S Keys\` button and the pair will be auto-filled.
    
 ### Compile and Deploy Contract on Stellar Blockchain
 
@@ -74,7 +72,7 @@ Inorder to deploy or invoke contracts, you will need G/S keys, or a wallet. Howe
 ### Invoke a Function of a deployed contract
 
 1. Click on the \`Functions\` tab above
-2. Input the required fields such as contract address, function name and parameteres
+2. Enter the required fields: contract address, function name, and parameters.
 3. Ensure you have the right G/S keys set in the left-bottom panel
 4. Click on \`Invoke Contract\` button to invoke the contract on-chain!`;
   const [GSKeys, setGSKeys] = useState([
@@ -88,15 +86,8 @@ Inorder to deploy or invoke contracts, you will need G/S keys, or a wallet. Howe
   const [output, setOutput] = useState(``);
   const [compileKey, setCompileKey] = useState("");
 
-  const [socketUrl, setSocketUrl] = useState(
-    "wss://backend.sorobix.xyz/ws/format"
-  );
-  const [formatHistory, setFormatHistory] = useState([]);
-  const [compileHistory, setCompileHistory] = useState([]);
-
-  const formatterWS = useWebSocket(socketUrl, {});
   const compilerWS = useWebSocket(
-    "wss://backend.sorobix.xyz/ws/compile",
+    process.env.REACT_APP_COMPILE_WS_URL || "wss://backend.sorobix.xyz/ws/compile",
     {}
   );
   const [toml, setToml] = useState(defaultCargoToml);
@@ -112,10 +103,10 @@ impl Contract {
         vec![&env, symbol_short!("Hello"), to]
     }
 }`);
-  const onChange = React.useCallback((value, viewUpdate) => {
+  const onChange = React.useCallback((value) => {
     setCode(value);
   }, []);
-  const onChangeToml = React.useCallback((value, viewUpdate) => {
+  const onChangeToml = React.useCallback((value) => {
     setToml(value);
   }, []);
   const showErrorSnack = (message, id) => {
@@ -144,52 +135,29 @@ impl Contract {
   const api = new Api();
 
   useEffect(() => {
-    if (formatterWS.lastMessage !== null) {
-      setFormatHistory((prev) => prev.concat(formatterWS.lastMessage));
+    const data = compilerWS.lastMessage?.data;
+    if (!data || data === "Compiling") {
+      return;
     }
-    if (formatterWS.lastMessage?.data.includes("false")) {
-      showErrorSnack("Syntax Error!", toastId.current);
-      setShowLoading(false);
+
+    let res;
+    try {
+      res = JSON.parse(atob(data));
+    } catch (error) {
+      showErrorSnack("Something went wrong!", toastId.current);
+      return;
+    }
+
+    if (res.Success) {
+      setCompileSuccess(true);
+      showSuccessSnack("Compilation Successful", toastId.current);
+      setOutput(res.Message);
+      setCompileKey(res.Id);
     } else {
-      const res = formatterWS?.lastMessage?.data
-        ? JSON.parse(atob(formatterWS?.lastMessage?.data))
-        : "none";
-      if (res.Success && res !== "none") {
-        showSuccessSnack("Code Formatted!!!", toastId.current);
-        const decodedCode = atob(res.Data);
-        setCode(decodedCode);
-        setShowLoading(false);
-      } else if (!res.Success && res !== "none") {
-        showErrorSnack("Syntax Error!", toastId.current);
-        setShowLoading(false);
-      } else {
-        showErrorSnack("Something went wrong!", toastId.current);
-        setShowLoading(false);
-      }
+      showErrorSnack("Compilation Failed!", toastId.current);
+      setOutput(res.Message);
     }
-  }, [formatterWS.lastMessage, setFormatHistory]);
-  useEffect(() => {
-    if (compilerWS.lastMessage !== null) {
-      setCompileHistory((prev) => prev.concat(compilerWS.lastMessage));
-    }
-    if (compilerWS.lastMessage?.data !== "Compiling") {
-      const res = compilerWS?.lastMessage?.data
-        ? JSON.parse(atob(compilerWS?.lastMessage?.data))
-        : "none";
-      if (res.Success && res !== "none") {
-        setCompileSuccess(true);
-        showSuccessSnack("Compilation Successful", toastId.current);
-        setOutput(res.Message);
-        setCompileKey(res.Id);
-      } else if (!res.Success && res !== "none") {
-        showErrorSnack("Compilation Failed!", toastId.current);
-        const errMessage = res.Message?.split("\\n").join("<br>");
-        setOutput(errMessage);
-      } else {
-        showErrorSnack("Something went wrong!", toastId.current);
-      }
-    }
-  }, [compilerWS.lastMessage, setCompileHistory]);
+  }, [compilerWS.lastMessage]);
   useEffect(() => {
     if (localStorage.getItem("GSKeys"))
       setGSKeys(JSON.parse(localStorage.getItem("GSKeys")));
@@ -197,14 +165,7 @@ impl Contract {
   useEffect(() => {
     localStorage.setItem("GSKeys", JSON.stringify(GSKeys));
   }, [GSKeys]);
-  useEffect(() => {}, []);
 
-  // const tryFormat = async () => {
-  //   toastId.current = toast.loading("Formatting code...");
-  //   setShowLoading(true);
-  //   const encodedCode = btoa(code);
-  //   formatterWS.sendMessage(encodedCode);
-  // };
   const tryFormat = async () => {
     toastId.current = toast.loading("Formatting code...");
     setShowLoading(true);
@@ -213,7 +174,6 @@ impl Contract {
       code: encodedCode,
     };
     const res = await api.formatCode(data);
-    // console.log(res);
     setShowLoading(false);
     if (res.status === 200) {
       showSuccessSnack("Code Formatted!!!", toastId.current);
@@ -258,11 +218,6 @@ impl Contract {
       cargoToml: encodedToml,
       MainRs: encodedCode,
     };
-    // const data = {
-    //   cargoToml:
-    //     "W3BhY2thZ2VdCm5hbWUgPSAic29yb2JpeF90ZW1wIgp2ZXJzaW9uID0gIjAuMS4wIgplZGl0aW9uID0gIjIwMjEiCgpbbGliXQpjcmF0ZS10eXBlID0gWyJjZHlsaWIiXQoKW2ZlYXR1cmVzXQp0ZXN0dXRpbHMgPSBbInNvcm9iYW4tc2RrL3Rlc3R1dGlscyJdCgpbZGVwZW5kZW5jaWVzXQpzb3JvYmFuLXNkayA9ICIwLjguNCIKCltkZXZfZGVwZW5kZW5jaWVzXQpzb3JvYmFuLXNkayA9IHsgdmVyc2lvbiA9ICIwLjguNCIsIGZlYXR1cmVzID0gWyJ0ZXN0dXRpbHMiXSB9CgpbcHJvZmlsZS5yZWxlYXNlXQpvcHQtbGV2ZWwgPSAieiIKb3ZlcmZsb3ctY2hlY2tzID0gdHJ1ZQpkZWJ1ZyA9IDAKc3RyaXAgPSAic3ltYm9scyIKZGVidWctYXNzZXJ0aW9ucyA9IGZhbHNlCnBhbmljID0gImFib3J0Igpjb2RlZ2VuLXVuaXRzID0gMQpsdG8gPSB0cnVlCgpbcHJvZmlsZS5yZWxlYXNlLXdpdGgtbG9nc10KaW5oZXJpdHMgPSAicmVsZWFzZSIKZGVidWctYXNzZXJ0aW9ucyA9IHRydWU=",
-    //   MainRs: encodedCode,
-    // };
     compilerWS.sendJsonMessage(data);
     setShowLoading(false);
   };
@@ -280,11 +235,6 @@ impl Contract {
       setOutput(
         `contract_id: ${res?.data.DeployContractResponse.contract_hash}`
       );
-      // setOutput(
-      //   `contract_id: ${res?.data.DeployContractResponse.contract_hash}
-
-      //   message: ${res?.data.DeployContractResponse.compiler_output}`
-      // );
     } else {
       setOutput(res?.message);
       showErrorSnack("Contract Deployment Failed!", toastId.current);
@@ -394,7 +344,7 @@ impl Contract {
               )}
               {funcState === "about" && (
                 <div className="IDEScreen_maincontainer_sidebar_outercontainer_topcontainer_aboutcontainer">
-                  <ReactMarkdown escapeHtml={false}>{about}</ReactMarkdown>
+                  <ReactMarkdown>{about}</ReactMarkdown>
                 </div>
               )}
               {funcState === "function" && (
@@ -454,7 +404,10 @@ impl Contract {
                       <div className="IDEScreen_maincontainer_sidebar_outercontainer_topcontainer_functioncontainer_inputbox_table_height">
                         {functionKeys.map((value, index) => {
                           return (
-                            <div className="IDEScreen_maincontainer_sidebar_outercontainer_topcontainer_functioncontainer_inputbox_table_row">
+                            <div
+                              key={index}
+                              className="IDEScreen_maincontainer_sidebar_outercontainer_topcontainer_functioncontainer_inputbox_table_row"
+                            >
                               <div className="IDEScreen_maincontainer_sidebar_outercontainer_topcontainer_functioncontainer_inputbox_table_row_l">
                                 <input
                                   value={functionKeys[index]}
@@ -493,12 +446,14 @@ impl Contract {
                   <div
                     style={{
                       opacity:
-                        (functionName !== "" && contractAddress !== "") ||
+                        functionName !== "" &&
+                        contractAddress !== "" &&
                         !showLoading
                           ? "100%"
                           : "50%",
                       pointerEvents:
-                        (functionName !== "" && contractAddress !== "") ||
+                        functionName !== "" &&
+                        contractAddress !== "" &&
                         !showLoading
                           ? "auto"
                           : "none",
@@ -508,7 +463,6 @@ impl Contract {
                   >
                     Invoke Contract
                   </div>
-                  {/* <div className="IDEScreen_maincontainer_sidebar_outercontainer_topcontainer_functioncontainer"></div> */}
                 </div>
               )}
             </div>
@@ -645,7 +599,7 @@ impl Contract {
               Output
             </div>
             <div className="IDEScreen_maincontainer_innercontainer_outputcontainer_textcontainer">
-              <div dangerouslySetInnerHTML={{ __html: output }}></div>
+              <pre className="output-text">{output}</pre>
             </div>
           </div>
         </div>

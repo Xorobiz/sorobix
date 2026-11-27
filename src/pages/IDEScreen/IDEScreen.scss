@@ -310,15 +310,18 @@
           @apply flex text-sm px-4 py-2 font-bold text-zinc-500;
           overflow: auto;
           height: 100%;
+
+          .output-text {
+            white-space: pre-wrap;
+            word-break: break-word;
+            margin: 0;
+            font-family: inherit;
+          }
         }
       }
     }
   }
 }
-// .cm-scroller,
-// .cm-editor {
-//   border-radius: 16px !important;
-// }
 .cm-editor {
   height: 100%;
   width: 100%;
@@ -336,13 +339,4 @@
 .pointer {
   cursor: pointer;
 }
-// @media only screen and (max-width: 1023px) {
-//   .homescreen_maincontainer_left {
-//     width: 80vw;
-//   }
-//   .homescreen_maincontainer_right {
-//     width: 80vw;
-//     margin-bottom: 20px;
-//   }
 
-// }
