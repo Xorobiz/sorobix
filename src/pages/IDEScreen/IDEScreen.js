@@ -5,7 +5,6 @@ import { rust } from "@codemirror/lang-rust";
 import plus from "../../assets/plus.svg";
 import Api from "../../utils/api";
 import Sorobix from "../../assets/Sorobix_Logo.svg";
-import Loader from "../../components/Loader/Loader";
 import DropDown from "./DropDown/DropDown";
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
@@ -81,7 +80,6 @@ In order to deploy or invoke contracts, you need G/S keys, or a wallet. If you d
     { G: "", S: "" },
   ]);
   const [compileSuccess, setCompileSuccess] = useState(false);
-  const [invokeSuccess, setInvokeSuccess] = useState(false);
   const [showLoading, setShowLoading] = useState(false);
   const [output, setOutput] = useState(``);
   const [compileKey, setCompileKey] = useState("");
@@ -257,7 +255,6 @@ impl Contract {
     toastId.current = toast.loading("Invoking Contract...");
 
     setShowLoading(true);
-    setInvokeSuccess(false);
     const data = {
       contract_id: contractAddress,
       contract_function: functionName,
@@ -271,7 +268,6 @@ impl Contract {
     setShowLoading(false);
 
     if (res.status) {
-      setInvokeSuccess(true);
       showSuccessSnack("Success", toastId.current);
       setOutput(`message: ${res?.data.InvokeContractResponse.result}`);
     } else {
