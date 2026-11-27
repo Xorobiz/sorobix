@@ -8,7 +8,7 @@ function DropDown({accountID, setAccountID}) {
   return (
     <div className="relative w-full">
       <div
-        className={`dropdown-button relative ${open ? "" : ""}`}
+        className={`dropdown-button relative ${open ? "dropdown-open" : ""}`}
         onClick={() => setOpen(!open)}
       >
         <div className="dropdown-inner">
@@ -20,10 +20,6 @@ function DropDown({accountID, setAccountID}) {
             {accountID===0?"Account 1":accountID===1?"Account 2":"Account 3"}
           </div>
         </div>
-        {/* <span className="mr-4">
-          {accountID === "inProgress" ? "In Progress" : accountID}
-        </span> */}
-
         <svg
           className="w-2 h-2 text-white dark:text-white absolute dropdown-icon"
           xmlns="http://www.w3.org/2000/svg"
@@ -33,9 +29,9 @@ function DropDown({accountID, setAccountID}) {
           height={"24px"}
         >
           <path
-            fill-rule="evenodd"
+            fillRule="evenodd"
             d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
-            clip-rule="evenodd"
+            clipRule="evenodd"
           />
         </svg>
       </div>
