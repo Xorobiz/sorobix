@@ -1,46 +1,83 @@
 # Sorobix
 
 <p align="center">
-  <a href="https://github.com/rishabhkeshan/sorobix">
-    <img src="./src/assets/Sorobix_Logo.svg" alt="Logo" width="380" height="190">
-  </a>
+  <img src="./src/assets/Sorobix_Logo.svg" alt="Sorobix logo" width="380" height="190">
 </p>
 
-> Online IDE to compile, deploy, and invoke Soroban Smart Contracts on-the-fly on the Stellar network
+> Browser IDE for writing, compiling, deploying, and invoking Soroban smart contracts on Stellar Futurenet.
 
-## Backend Repository
-<a href="https://github.com/ShubhamPalriwala/sorobix">https://github.com/ShubhamPalriwala/sorobix</a>
-## How it works
+Sorobix removes local toolchain setup from the contract development loop. Write Rust in the browser, format it, compile it to WASM, deploy it to Futurenet, and invoke functions by contract ID.
 
-Sorobix provides the user an IDE on the cloud freely accessible to access and interact with the Smart Contracts on Soroban. We provide in-house support for
-- Account Creation on FutureNet
-- Faucet Money Deposits via FriendBot
-- Compiling Rust smart contracts on the web
-- Deploying these smart contracts on the Futurenet
-- Invoking existing deployed smart contracts using their Contract ID
+## Features
 
-We beleive this will take the Soroban Smart Contracts to new horizons as the community can now try out Soroban on-to-go with 0 local setup! With endless possibilites of integrating this in the existing ecosystem, for example, integrating these with our official Soroban documentation, and many more, we aim to take Sorobix and Soroban hand-in-hand to newer heights!
+- CodeMirror Rust editor with an editable `Cargo.toml`
+- Account generation funded by Futurenet FriendBot
+- REST formatting and WebSocket compilation
+- Contract deployment and invocation against Futurenet
+- Three switchable local accounts for testing
+- In-app quickstart and execution output panel
 
-![arch](./src/assets/arch.jpeg)
+## Architecture
 
-## Tech Stack
-- Python
-- Shell
-- ReactJS
-- FastAPI
-- FutureNet
-- Soroban Tools
+```text
+Browser (this app)
+  ├── POST /formatter            → REST formatter
+  ├── WS   /ws/compile           → WASM handler + Redis cache
+  ├── POST /api/account          → Rust API + FriendBot
+  ├── POST /api/deploy           → Rust API + Futurenet RPC
+  └── POST /api/invoke           → Rust API + Soroban CLI
+```
 
+Related repositories:
 
-## Local Setup
+- Backend API: <https://github.com/Xorobiz/sorobix-api>
+- WebSocket handler: <https://github.com/Xorobiz/wasm-handler>
+- Deployment: <https://github.com/Xorobiz/sorobix-deployment>
 
-1. Clone this repo using `git clone https://github.com/rishabhkeshan/sorobix`
-2. Install the dependencies using `npm install`
-3. Start the project locally by `npm start`
+## Prerequisites
 
+- Node.js 20 or newer and npm
+- A reachable Sorobix backend (the public default is `https://backend.sorobix.xyz`)
+- Optional: a local backend stack from `sorobix-deployment`
+
+## Local setup
+
+```bash
+git clone https://github.com/Xorobiz/sorobix.git
+cd sorobix
+npm ci
+cp .env.example .env
+npm start
+```
+
+The app runs at <http://localhost:3000>.
+
+### Configuration
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `REACT_APP_BACKEND_URL` | `https://backend.sorobix.xyz` | REST API base URL |
+| `REACT_APP_COMPILE_WS_URL` | `wss://backend.sorobix.xyz/ws/compile` | Compiler WebSocket URL |
+
+Create React App only exposes variables prefixed with `REACT_APP_` to browser code. Restart `npm start` after changing `.env`.
+
+## Quality checks
+
+```bash
+npm test -- --ci
+npm run build
+```
+
+CI runs the same commands on pushes and pull requests.
+
+## Deployment
+
+`npm run build` emits a static site in `build/`. Host it behind an SPA fallback so that browser routing works. Configure the two `REACT_APP_` URLs at build time for a non-production backend.
+
+## Security notes
+
+This is a developer tool aimed at Futurenet. Secret keys are entered in the browser and persisted in `localStorage` for the demo account switcher. Do not use production keys, shared machines, or untrusted browsers with Sorobix.
 
 ## License
 
-Licensed under MIT License : https://opensource.org/licenses/MIT
-
-<p align="center">Made with ❤ by Team Gavakshi</p>
+MIT.
