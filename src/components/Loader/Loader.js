@@ -1,6 +1,6 @@
 import Modal from "@mui/material/Modal";
-import React, { useState } from "react";
-import nftix_logo from "../../assets/Sorobix_Logo.svg";
+import React from "react";
+import sorobixLogo from "../../assets/Sorobix_Logo.svg";
 import Box from "@mui/material/Box";
 
 const style = {
@@ -22,7 +22,7 @@ export default function Loader({ showLoading }) {
       <Box sx={style} style={{ outline: 0 }}>
         <img
           alt="logo"
-          src={nftix_logo}
+          src={sorobixLogo}
           style={{ outline: 0 }}
           className="animate-pulse align-middle justify-center m-auto outline-none"
         />
